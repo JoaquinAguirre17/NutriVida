@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './authContext.js'
+import { apiFetch } from '../utils/api.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -11,7 +12,7 @@ export function AuthProvider({ children }) {
 
     async function restoreSession() {
       try {
-        const response = await fetch('/api/auth/me')
+        const response = await apiFetch('/api/auth/me')
         if (response.status !== 401) {
           const result = await response.json()
           if (response.status === 403) {
@@ -34,7 +35,7 @@ export function AuthProvider({ children }) {
 
   const authenticate = useCallback(async (endpoint, credentials) => {
     setAuthError('')
-    const response = await fetch(endpoint, {
+    const response = await apiFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(credentials),
@@ -50,7 +51,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     setAuthError('')
-    const response = await fetch('/api/auth/logout', { method: 'POST' })
+    const response = await apiFetch('/api/auth/logout', { method: 'POST' })
     const result = await response.json()
     if (!response.ok) throw new Error(result.message || 'No se pudo cerrar la sesión.')
     setUser(null)
@@ -58,7 +59,7 @@ export function AuthProvider({ children }) {
 
   const updateProfile = useCallback(async (details) => {
     setAuthError('')
-    const response = await fetch('/api/auth/profile', {
+    const response = await apiFetch('/api/auth/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),
@@ -70,7 +71,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const updatePassword = useCallback(async (details) => {
-    const response = await fetch('/api/auth/password', {
+    const response = await apiFetch('/api/auth/password', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),

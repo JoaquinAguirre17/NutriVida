@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Building2, CreditCard, PauseCircle, Users } from 'lucide-react'
+import { apiFetch } from '../utils/api.js'
 
 function dateInputValue(date) {
   if (!date) return ''
@@ -24,8 +25,8 @@ function AdminPage() {
     setError('')
     try {
       const [usersResponse, statsResponse] = await Promise.all([
-        fetch('/api/admin/nutritionists'),
-        fetch('/api/admin/stats'),
+        apiFetch('/api/admin/nutritionists'),
+        apiFetch('/api/admin/stats'),
       ])
       const usersResult = await usersResponse.json()
       const statsResult = await statsResponse.json()
@@ -45,8 +46,8 @@ function AdminPage() {
     async function loadInitialData() {
       try {
         const [usersResponse, statsResponse] = await Promise.all([
-          fetch('/api/admin/nutritionists'),
-          fetch('/api/admin/stats'),
+          apiFetch('/api/admin/nutritionists'),
+          apiFetch('/api/admin/stats'),
         ])
         const usersResult = await usersResponse.json()
         const statsResult = await statsResponse.json()
@@ -71,7 +72,7 @@ function AdminPage() {
     setError('')
     setSuccess('')
     try {
-      const response = await fetch(`/api/admin/nutritionists/${userId}`, {
+      const response = await apiFetch(`/api/admin/nutritionists/${userId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -94,7 +95,7 @@ function AdminPage() {
     setSuccess('')
     const form = new FormData(event.currentTarget)
     try {
-      const response = await fetch('/api/admin/nutritionists', {
+      const response = await apiFetch('/api/admin/nutritionists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(form.entries())),
@@ -116,7 +117,7 @@ function AdminPage() {
     setPaymentsLoading(true)
     setError('')
     try {
-      const response = await fetch(`/api/admin/nutritionists/${user.id}/payments`)
+      const response = await apiFetch(`/api/admin/nutritionists/${user.id}/payments`)
       const result = await response.json()
       if (!response.ok) throw new Error(result.message || 'No se pudo cargar el historial.')
       setPayments(result)

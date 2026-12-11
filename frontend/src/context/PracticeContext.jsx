@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PracticeContext } from './practiceContext.js'
+import { apiFetch } from '../utils/api.js'
 
 const initialData = {
   patients: [],
@@ -10,10 +11,10 @@ const initialData = {
 
 async function fetchPracticeData() {
   const responses = await Promise.all([
-    fetch('/api/patients'),
-    fetch('/api/appointments'),
-    fetch('/api/consultations'),
-    fetch('/api/plans'),
+    apiFetch('/api/patients'),
+    apiFetch('/api/appointments'),
+    apiFetch('/api/consultations'),
+    apiFetch('/api/plans'),
   ])
   if (responses.some((response) => !response.ok)) {
     throw new Error('No se pudieron cargar los datos del consultorio.')
@@ -104,7 +105,7 @@ export function PracticeProvider({ children }) {
 
     setSaving(true)
     try {
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: modalType === 'editPatient' ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -136,7 +137,7 @@ export function PracticeProvider({ children }) {
     setAppointmentActionId(appointmentId)
     setApiError('')
     try {
-      const response = await fetch(`/api/appointments/${appointmentId}`, {
+      const response = await apiFetch(`/api/appointments/${appointmentId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
@@ -157,7 +158,7 @@ export function PracticeProvider({ children }) {
     setAppointmentActionId(appointmentId)
     setApiError('')
     try {
-      const response = await fetch(`/api/appointments/${appointmentId}`, { method: 'DELETE' })
+      const response = await apiFetch(`/api/appointments/${appointmentId}`, { method: 'DELETE' })
       const result = await response.json()
       if (!response.ok) throw new Error(result.message || 'No se pudo eliminar el turno.')
       setNotice(result.message || 'Turno eliminado correctamente.')

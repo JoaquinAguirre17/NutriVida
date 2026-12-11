@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { useAuth } from '../context/useAuth.js'
+import { apiFetch } from '../utils/api.js'
 
 function SettingsPage() {
   const { user, updateProfile, updatePassword } = useAuth()
@@ -18,7 +19,7 @@ function SettingsPage() {
     let active = true
     async function loadPayments() {
       try {
-        const response = await fetch('/api/auth/payments')
+        const response = await apiFetch('/api/auth/payments')
         if (response.ok) {
           const result = await response.json()
           if (active) setPayments(result)
