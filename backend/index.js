@@ -8,7 +8,26 @@ import mongoose from 'mongoose'
 
 const app = express()
 const port = Number(process.env.PORT) || 5000
-const host = process.env.HOST || '0.0.0.0'
+const host = '0.0.0.0'
+
+const allowedOrigins = (
+  `${process.env.FRONTEND_URL || ''},https://nutrivida-c5q7.onrender.com`
+)
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean)
+
+app.use((request, response, next) => {
+  const origin = request.headers.origin
+  if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+    if (origin) response.header('Access-Control-Allow-Origin', origin)
+  }
+  response.header('Access-Control-Allow-Credentials', 'true')
+  response.header('Access-Control-Allow-Headers', 'Content-Type')
+  response.header('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS')
+  if (request.method === 'OPTIONS') return response.sendStatus(204)
+  next()
+})
 
 app.use(express.json({ limit: '1mb' }))
 app.use(cookieParser())
@@ -176,7 +195,7 @@ const sessionDurationMs = 8 * 60 * 60 * 1000
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
   path: '/api',
   maxAge: sessionDurationMs,
 }
