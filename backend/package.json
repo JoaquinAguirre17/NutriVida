@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node index.js",
     "start": "node index.js",
+    "build": "node --check index.js",
     "seed:demo": "node seed-demo.js"
   },
   "dependencies": {
