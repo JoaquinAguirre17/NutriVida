@@ -23,7 +23,7 @@ app.use((request, response, next) => {
     if (origin) response.header('Access-Control-Allow-Origin', origin)
   }
   response.header('Access-Control-Allow-Credentials', 'true')
-  response.header('Access-Control-Allow-Headers', 'Content-Type')
+  response.header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
   response.header('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS')
   if (request.method === 'OPTIONS') return response.sendStatus(204)
   next()
@@ -215,10 +215,15 @@ function publicUser(user) {
 function setSessionCookie(response, user) {
   const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, { expiresIn: '8h' })
   response.cookie(authCookieName, token, cookieOptions)
+  return token
 }
 
 async function requireAuth(request, response, next) {
-  const token = request.cookies[authCookieName]
+  const authorization = request.headers.authorization
+  const bearerToken = typeof authorization === 'string' && authorization.startsWith('Bearer ')
+    ? authorization.slice(7)
+    : ''
+  const token = bearerToken || request.cookies[authCookieName]
   if (!token) return response.status(401).json({ message: 'Iniciá sesión para continuar.' })
 
   let payload
@@ -313,8 +318,8 @@ app.post('/api/auth/register', registerLimiter, async (request, response, next) 
       plan: 'Lanzamiento',
       subscriptionEndsAt: trialEndsAt,
     })
-    setSessionCookie(response, user)
-    response.status(201).json({ user: publicUser(user) })
+    const token = setSessionCookie(response, user)
+    response.status(201).json({ user: publicUser(user), token })
   } catch (error) {
     next(error)
   }
@@ -336,8 +341,8 @@ app.post('/api/auth/login', loginLimiter, async (request, response, next) => {
       return response.status(403).json({ message: 'Tu cuenta está pausada o vencida. Ponete al día con la suscripción para continuar.' })
     }
 
-    setSessionCookie(response, user)
-    response.json({ user: publicUser(user) })
+    const token = setSessionCookie(response, user)
+    response.json({ user: publicUser(user), token })
   } catch (error) {
     next(error)
   }
