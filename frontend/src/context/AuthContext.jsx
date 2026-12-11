@@ -42,6 +42,7 @@ export function AuthProvider({ children }) {
     })
     const result = await response.json()
     if (!response.ok) throw new Error(result.message || 'No se pudo iniciar la sesión.')
+    if (result.token) localStorage.setItem('nutrivida_token', result.token)
     setUser(result.user)
     return result.user
   }, [])
@@ -54,6 +55,7 @@ export function AuthProvider({ children }) {
     const response = await apiFetch('/api/auth/logout', { method: 'POST' })
     const result = await response.json()
     if (!response.ok) throw new Error(result.message || 'No se pudo cerrar la sesión.')
+    localStorage.removeItem('nutrivida_token')
     setUser(null)
   }, [])
 

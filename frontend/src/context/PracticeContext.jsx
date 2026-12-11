@@ -16,8 +16,10 @@ async function fetchPracticeData() {
     apiFetch('/api/consultations'),
     apiFetch('/api/plans'),
   ])
-  if (responses.some((response) => !response.ok)) {
-    throw new Error('No se pudieron cargar los datos del consultorio.')
+  const failedResponse = responses.find((response) => !response.ok)
+  if (failedResponse) {
+    const result = await failedResponse.json().catch(() => ({}))
+    throw new Error(result.message || `No se pudieron cargar los datos del consultorio (${failedResponse.status}).`)
   }
   const [patients, appointments, consultations, plans] = await Promise.all(
     responses.map((response) => response.json()),
