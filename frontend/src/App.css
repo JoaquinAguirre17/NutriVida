@@ -708,6 +708,10 @@ button { cursor: pointer; }
 .online-status-success { background: #e8f3ea; color: #397052; }
 .online-loader { width: 28px; height: 28px; margin: 0 auto 12px; border: 3px solid #dfe8e1; border-top-color: #557a64; border-radius: 50%; animation: online-spin 1s linear infinite; }
 @keyframes online-spin { to { transform: rotate(360deg); } }
+.online-submission-answers { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 14px; padding: 16px; border: 1px solid #e7ece7; border-radius: 9px; background: #fafcf9; }
+.online-submission-answers p { margin: 0; color: #657066; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
+.online-submission-answers p strong { color: #46594c; }
+.online-submission-answers small { color: #909a92; }
 @media (max-width: 640px) {
   .online-page { padding: 20px 12px 40px; }
   .online-card { padding: 25px 18px; border-radius: 14px; }
