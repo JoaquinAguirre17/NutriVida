@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { apiUrl } from '../utils/api.js'
+import logo from '../assets/LogoNutrivida.png'
 
 function OnlineFormPage() {
   const { token } = useParams()
@@ -18,9 +19,16 @@ function OnlineFormPage() {
       .catch((caught) => setError(caught.message))
   }, [token])
 
-  if (error) return <main className="auth-page"><section className="auth-card"><h1>Enlace no disponible</h1><p>{error}</p></section></main>
-  if (!form) return <main className="auth-page"><section className="auth-card">Cargando formulario…</section></main>
-  if (sent) return <main className="auth-page"><section className="auth-card"><h1>Formulario enviado</h1><p>Gracias. La información quedó disponible para tu nutricionista.</p></section></main>
+  const shell = (content) => (
+    <main className="online-page">
+      <div className="online-brand"><img src={logo} alt="NutriVida" /><span>NutriVida</span></div>
+      {content}
+    </main>
+  )
+
+  if (error) return shell(<section className="online-card online-status"><span className="online-status-icon">!</span><h1>Enlace no disponible</h1><p>{error}</p></section>)
+  if (!form) return shell(<section className="online-card online-status"><div className="online-loader" /><p>Cargando formulario…</p></section>)
+  if (sent) return shell(<section className="online-card online-status"><span className="online-status-icon online-status-success">✓</span><h1>Información enviada</h1><p>Gracias. La información quedó disponible para tu nutricionista.</p></section>)
 
   if (form.kind === 'consent') {
     const submitConsent = async (event) => {
@@ -36,12 +44,16 @@ function OnlineFormPage() {
       else setSent(true)
     }
     return (
-      <main className="auth-page"><section className="auth-card">
-        <h1>Consentimiento informado</h1>
-        <p>Consulta online con {form.nutritionistName}</p>
-        <p>Autorizo una consulta nutricional realizada por medios remotos y comprendo que puede haber limitaciones frente a una atención presencial. Autorizo el uso de la información clínica necesaria para la atención y acepto mantener la confidencialidad de mis credenciales y datos del encuentro. Versión {form.consentTextVersion || '2026-12-v1'}.</p>
-        <form onSubmit={submitConsent}><label><input name="accepted" type="checkbox" required /> He leído y acepto el consentimiento informado.</label><button className="button button-primary" type="submit">Aceptar y enviar</button></form>
-      </section></main>
+      shell(
+        <section className="online-card consent-card">
+          <header className="online-card-header"><span className="eyebrow">CONSULTA ONLINE</span><h1>Consentimiento informado</h1><p>Consulta virtual con <strong>{form.nutritionistName}</strong></p></header>
+          <div className="consent-document"><p>Autorizo una consulta nutricional realizada por medios remotos y comprendo que puede haber limitaciones frente a una atención presencial.</p><p>Autorizo el uso de la información clínica necesaria para la atención y acepto mantener la confidencialidad de mis credenciales y datos del encuentro.</p><small>Versión {form.consentTextVersion || '2026-12-v1'} · Paciente: {form.patientName}</small></div>
+          <form className="online-form" onSubmit={submitConsent}>
+            <label className="consent-check"><input name="accepted" type="checkbox" required /><span>He leído y acepto el consentimiento informado.</span></label>
+            <button className="button button-primary online-submit" type="submit">Aceptar y enviar</button>
+          </form>
+        </section>,
+      )
     )
   }
 
@@ -59,22 +71,22 @@ function OnlineFormPage() {
     else setSent(true)
   }
 
-  return (
-    <main className="auth-page"><section className="auth-card online-intake">
-      <h1>Formulario inicial</h1>
-      <p>Paciente: {form.patientName}</p>
-      <form onSubmit={submitIntake}>
-        <label>Motivo de consulta<textarea name="consultationReason" rows="3" required /></label>
-        <label>Objetivo principal<input name="mainGoal" required /></label>
-        <label>Antecedentes médicos<textarea name="medicalHistory" rows="3" /></label>
-        <label>Condiciones diagnósticas<textarea name="conditions" rows="2" /></label>
-        <label>Medicaciones<textarea name="medication" rows="2" /></label>
-        <label>Alergias o intolerancias<textarea name="allergies" rows="2" /></label>
-        <label>Hábitos alimentarios<textarea name="eatingHabits" rows="3" /></label>
-        <label>Nivel de actividad<input name="activityLevel" /></label>
-        <button className="button button-primary" type="submit">Enviar información</button>
+  return shell(
+    <section className="online-card intake-card">
+      <header className="online-card-header"><span className="eyebrow">ANTES DE TU CONSULTA</span><h1>Contanos un poco sobre vos</h1><p>Este formulario ayuda a {form.nutritionistName} a preparar tu consulta online.</p></header>
+      <div className="online-patient-chip">Paciente <strong>{form.patientName}</strong></div>
+      <form className="online-form" onSubmit={submitIntake}>
+        <div className="online-field full"><label>Motivo de consulta</label><textarea name="consultationReason" rows="3" required placeholder="¿Qué te gustaría trabajar?" /></div>
+        <div className="online-field full"><label>Objetivo principal</label><input name="mainGoal" required placeholder="Por ejemplo: mejorar mis hábitos" /></div>
+        <div className="online-field"><label>Antecedentes médicos</label><textarea name="medicalHistory" rows="3" placeholder="Diagnósticos relevantes" /></div>
+        <div className="online-field"><label>Condiciones diagnósticas</label><textarea name="conditions" rows="3" placeholder="Si corresponde" /></div>
+        <div className="online-field"><label>Medicaciones</label><textarea name="medication" rows="3" placeholder="Nombre y frecuencia" /></div>
+        <div className="online-field"><label>Alergias o intolerancias</label><textarea name="allergies" rows="3" placeholder="Alimentos o ingredientes" /></div>
+        <div className="online-field full"><label>Hábitos alimentarios</label><textarea name="eatingHabits" rows="4" placeholder="Horarios, comidas, preferencias..." /></div>
+        <div className="online-field full"><label>Nivel de actividad</label><input name="activityLevel" placeholder="Por ejemplo: caminata 3 veces por semana" /></div>
+        <button className="button button-primary online-submit" type="submit">Enviar información</button>
       </form>
-    </section></main>
+    </section>,
   )
 }
 

@@ -35,6 +35,7 @@ export function PracticeProvider({ children }) {
   const [search, setSearch] = useState('')
   const [modalType, setModalType] = useState('')
   const [modalPatientId, setModalPatientId] = useState('')
+  const [modalRecordId, setModalRecordId] = useState('')
   const [saving, setSaving] = useState(false)
   const [appointmentActionId, setAppointmentActionId] = useState('')
 
@@ -78,6 +79,7 @@ export function PracticeProvider({ children }) {
     const endpoints = {
       patient: '/api/patients',
       editPatient: `/api/patients/${modalPatientId}`,
+      editConsultation: `/api/consultations/${modalRecordId}`,
       appointment: '/api/appointments',
       consultation: '/api/consultations',
       plan: '/api/plans',
@@ -89,7 +91,7 @@ export function PracticeProvider({ children }) {
       body.recordedAt = body.date
       delete body.date
       delete body.patientId
-    } else if (modalType === 'consultation' || modalType === 'plan') {
+    } else if (modalType === 'consultation' || modalType === 'editConsultation' || modalType === 'plan') {
       body.patient = body.patientId
       delete body.patientId
       if (modalType === 'plan' && body.mealName) {
@@ -108,7 +110,7 @@ export function PracticeProvider({ children }) {
     setSaving(true)
     try {
       const response = await apiFetch(endpoint, {
-        method: modalType === 'editPatient' ? 'PATCH' : 'POST',
+        method: ['editPatient', 'editConsultation'].includes(modalType) ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
@@ -117,6 +119,7 @@ export function PracticeProvider({ children }) {
       const messages = {
         patient: 'Paciente agregado correctamente.',
         editPatient: 'Ficha del paciente actualizada correctamente.',
+        editConsultation: 'Consulta actualizada correctamente.',
         appointment: 'Turno agendado correctamente.',
         consultation: 'Consulta registrada correctamente.',
         plan: 'Plan alimentario creado correctamente.',
@@ -125,6 +128,7 @@ export function PracticeProvider({ children }) {
       setNotice(messages[modalType])
       setModalType('')
       setModalPatientId('')
+      setModalRecordId('')
       await loadData()
       window.setTimeout(() => setNotice(''), 3500)
     } catch (error) {
@@ -132,7 +136,7 @@ export function PracticeProvider({ children }) {
     } finally {
       setSaving(false)
     }
-  }, [loadData, modalType, modalPatientId])
+  }, [loadData, modalType, modalPatientId, modalRecordId])
 
   // Mantiene los cambios de estado y eliminaciones sincronizados con la agenda guardada.
   const updateAppointmentStatus = useCallback(async (appointmentId, status) => {
@@ -181,6 +185,7 @@ export function PracticeProvider({ children }) {
     search,
     modalType,
     modalPatientId,
+    modalRecordId,
     saving,
     appointmentActionId,
     loadData,
@@ -190,9 +195,9 @@ export function PracticeProvider({ children }) {
     setSearch,
     setApiError,
     setNotice,
-    openModal: (type, patientId = '') => { setModalType(type); setModalPatientId(patientId) },
-    closeModal: () => { setModalType(''); setModalPatientId('') },
-  }), [data, loading, apiError, notice, search, modalType, modalPatientId, saving, appointmentActionId, loadData, submitRecord, updateAppointmentStatus, deleteAppointment])
+    openModal: (type, patientId = '', recordId = '') => { setModalType(type); setModalPatientId(patientId); setModalRecordId(recordId) },
+    closeModal: () => { setModalType(''); setModalPatientId(''); setModalRecordId('') },
+  }), [data, loading, apiError, notice, search, modalType, modalPatientId, modalRecordId, saving, appointmentActionId, loadData, submitRecord, updateAppointmentStatus, deleteAppointment])
 
   return <PracticeContext.Provider value={value}>{children}</PracticeContext.Provider>
 }

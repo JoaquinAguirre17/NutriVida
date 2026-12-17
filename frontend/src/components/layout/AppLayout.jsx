@@ -10,7 +10,7 @@ import TopBar from './TopBar.jsx'
 
 function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { modalType, modalPatientId, closeModal, patients, submitRecord, saving } = usePractice()
+  const { modalType, modalPatientId, modalRecordId, closeModal, patients, consultations, submitRecord, saving } = usePractice()
 
   return (
     <div className="app-shell">
@@ -25,7 +25,7 @@ function AppLayout() {
         </div>
       </main>
       {menuOpen && <button className="mobile-overlay" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}
-      {modalType && <RecordModal type={modalType} patients={patients} patientId={modalPatientId} onClose={closeModal} onSubmit={submitRecord} saving={saving} />}
+      {modalType && <RecordModal type={modalType} patients={patients} consultations={consultations} patientId={modalPatientId} recordId={modalRecordId} onClose={closeModal} onSubmit={submitRecord} saving={saving} />}
     </div>
   )
 }

@@ -668,6 +668,54 @@ button { cursor: pointer; }
 :root[data-theme='dark'] .calendar-day,
 :root[data-theme='dark'] .notification-item strong,
 :root[data-theme='dark'] .auth-card h1 { color: #edf4ef; }
+
+.online-page {
+  min-height: 100vh;
+  padding: 34px 20px 60px;
+  background:
+    radial-gradient(circle at 12% 8%, #dceadf 0, transparent 28%),
+    radial-gradient(circle at 88% 90%, #edf3e8 0, transparent 30%),
+    #f7f9f5;
+}
+.online-brand { width: min(100%, 760px); margin: 0 auto 22px; display: flex; align-items: center; gap: 8px; color: #315942; font: 800 18px 'Manrope', sans-serif; }
+.online-brand img { width: 34px; height: 34px; object-fit: contain; }
+.online-card { width: min(100%, 760px); margin: 0 auto; padding: 38px; border: 1px solid #e3eae3; border-radius: 18px; background: #fff; box-shadow: 0 22px 70px #31473418; }
+.consent-card { max-width: 680px; }
+.online-card-header { margin-bottom: 24px; }
+.online-card-header h1 { margin: 5px 0 8px; color: #26382d; font: 750 30px/1.15 'Manrope', sans-serif; letter-spacing: -.8px; }
+.online-card-header p { margin: 0; color: #78847c; line-height: 1.55; }
+.online-patient-chip { width: fit-content; margin-bottom: 22px; padding: 7px 11px; border-radius: 999px; background: #eef5ef; color: #698070; font-size: 12px; }
+.online-patient-chip strong { color: #365840; }
+.online-form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+.online-field { display: grid; gap: 7px; }
+.online-field.full { grid-column: 1 / -1; }
+.online-field label { color: #526158; font-size: 12px; font-weight: 700; }
+.online-field input, .online-field textarea { width: 100%; border: 1px solid #dfe7df; border-radius: 9px; background: #fbfcfa; color: #344239; outline: none; font: 400 14px 'DM Sans', sans-serif; }
+.online-field input { height: 46px; padding: 0 13px; }
+.online-field textarea { padding: 12px 13px; resize: vertical; }
+.online-field input:focus, .online-field textarea:focus { border-color: #79a785; box-shadow: 0 0 0 4px #79a78520; background: #fff; }
+.online-field input::placeholder, .online-field textarea::placeholder { color: #adb5af; }
+.online-submit { grid-column: 1 / -1; justify-self: end; min-width: 190px; min-height: 44px; }
+.consent-document { margin: 8px 0 22px; padding: 22px; border-left: 4px solid #79a785; border-radius: 8px; background: #f5f8f4; color: #59675e; line-height: 1.65; }
+.consent-document p { margin: 0 0 12px; }
+.consent-document small { color: #87938b; }
+.consent-check { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 10px; color: #526158; font-size: 13px; }
+.consent-check input { width: 18px; height: 18px; accent-color: #367153; }
+.online-status { max-width: 520px; text-align: center; }
+.online-status h1 { margin: 14px 0 8px; color: #26382d; }
+.online-status p { color: #748078; }
+.online-status-icon { display: inline-grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: #f1dede; color: #9b4545; font-size: 24px; font-weight: 800; }
+.online-status-success { background: #e8f3ea; color: #397052; }
+.online-loader { width: 28px; height: 28px; margin: 0 auto 12px; border: 3px solid #dfe8e1; border-top-color: #557a64; border-radius: 50%; animation: online-spin 1s linear infinite; }
+@keyframes online-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) {
+  .online-page { padding: 20px 12px 40px; }
+  .online-card { padding: 25px 18px; border-radius: 14px; }
+  .online-card-header h1 { font-size: 25px; }
+  .online-form { grid-template-columns: 1fr; }
+  .online-field.full, .online-submit { grid-column: 1; }
+  .online-submit { width: 100%; justify-self: stretch; }
+}
 :root[data-theme='dark'] .panel-heading p,
 :root[data-theme='dark'] .page-subtitle,
 :root[data-theme='dark'] .breadcrumb,
