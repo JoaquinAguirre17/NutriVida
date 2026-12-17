@@ -712,6 +712,29 @@ button { cursor: pointer; }
 .online-submission-answers p { margin: 0; color: #657066; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
 .online-submission-answers p strong { color: #46594c; }
 .online-submission-answers small { color: #909a92; }
+.consent-link-config { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; margin: 16px 0 22px; padding: 18px; border: 1px solid #dfe8df; border-radius: 12px; background: #f7faf7; }
+.consent-link-config > div { grid-column: 1 / -1; }
+.consent-link-config > div strong { color: #46594c; }
+.consent-link-config > div p { margin: 3px 0 0; color: #7b877e; font-size: 11px; }
+.consent-link-config input { min-height: 42px; padding: 0 12px; border: 1px solid #dce5dc; border-radius: 8px; outline: none; }
+.consent-link-config input:focus { border-color: #79a785; box-shadow: 0 0 0 3px #79a78520; }
+.online-submission-card { margin: 10px 0; overflow: hidden; border: 1px solid #e7ece7; border-radius: 12px; background: #fff; }
+.online-submission-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
+.online-submission-heading > div { display: flex; align-items: center; gap: 10px; }
+.online-submission-heading > div > div { display: grid; }
+.online-submission-heading small { color: #8a948c; font-size: 10px; }
+.online-submission-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; background: #edf5ee; color: #467158; font: 800 13px 'Manrope', sans-serif; }
+.online-submission-link { display: block; margin: 0 16px 16px 60px; overflow: hidden; color: #607b68; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.online-submission-answers { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; border: 0; border-top: 1px solid #edf0ed; border-radius: 0; padding: 16px; background: #fafcf9; }
+.answer-field { padding: 12px; border: 1px solid #e8ede8; border-radius: 9px; background: #fff; }
+.answer-field span { display: block; margin-bottom: 5px; color: #879189; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .35px; }
+.answer-field p { color: #4d5b51 !important; white-space: pre-wrap; }
+.answers-submitted { grid-column: 1 / -1; }
+.consent-answers { grid-template-columns: 1fr; }
+.answer-status { display: flex; align-items: center; gap: 10px; }
+.answer-status > span { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: #e8f3ea; color: #397052; font-weight: 800; }
+.answer-status p { margin: 2px 0 0; color: #6f7971; font-size: 12px; }
+.meeting-answer-link, .meeting-link-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 16px; border-radius: 8px; background: #2f7152; color: #fff !important; text-decoration: none; font-weight: 700; }
 @media (max-width: 640px) {
   .online-page { padding: 20px 12px 40px; }
   .online-card { padding: 25px 18px; border-radius: 14px; }
@@ -719,6 +742,12 @@ button { cursor: pointer; }
   .online-form { grid-template-columns: 1fr; }
   .online-field.full, .online-submit { grid-column: 1; }
   .online-submit { width: 100%; justify-self: stretch; }
+  .consent-link-config { grid-template-columns: 1fr; }
+  .consent-link-config > div { grid-column: 1; }
+  .online-submission-heading { align-items: flex-start; }
+  .online-submission-heading .button { white-space: nowrap; }
+  .online-submission-link { margin-left: 16px; }
+  .online-submission-answers { grid-template-columns: 1fr; }
 }
 :root[data-theme='dark'] .panel-heading p,
 :root[data-theme='dark'] .page-subtitle,

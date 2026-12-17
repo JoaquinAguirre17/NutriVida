@@ -8,6 +8,7 @@ function OnlineFormPage() {
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const [meetingLink, setMeetingLink] = useState('')
 
   useEffect(() => {
     fetch(apiUrl(`/api/public/online/${token}`), { credentials: 'include' })
@@ -28,7 +29,8 @@ function OnlineFormPage() {
 
   if (error) return shell(<section className="online-card online-status"><span className="online-status-icon">!</span><h1>Enlace no disponible</h1><p>{error}</p></section>)
   if (!form) return shell(<section className="online-card online-status"><div className="online-loader" /><p>Cargando formulario…</p></section>)
-  if (sent) return shell(<section className="online-card online-status"><span className="online-status-icon online-status-success">✓</span><h1>Información enviada</h1><p>Gracias. La información quedó disponible para tu nutricionista.</p></section>)
+  if (form.status === 'Completado') return shell(<section className="online-card online-status"><span className="online-status-icon online-status-success">✓</span><h1>{form.kind === 'consent' ? 'Consentimiento registrado' : 'Información enviada'}</h1><p>{form.kind === 'consent' ? 'Gracias por aceptar. Ya podés ingresar a la consulta virtual.' : 'Gracias. La información quedó disponible para tu nutricionista.'}</p>{form.meetingLink && <a className="meeting-link-button" href={form.meetingLink} target="_blank" rel="noreferrer">Ingresar a la consulta virtual</a>}</section>)
+  if (sent) return shell(<section className="online-card online-status"><span className="online-status-icon online-status-success">✓</span><h1>{form.kind === 'consent' ? 'Consentimiento registrado' : 'Información enviada'}</h1><p>{form.kind === 'consent' ? 'Gracias por aceptar. Ya podés ingresar a la consulta virtual.' : 'Gracias. La información quedó disponible para tu nutricionista.'}</p>{meetingLink && <a className="meeting-link-button" href={meetingLink} target="_blank" rel="noreferrer">Ingresar a la consulta virtual</a>}</section>)
 
   if (form.kind === 'consent') {
     const submitConsent = async (event) => {
@@ -41,7 +43,10 @@ function OnlineFormPage() {
       })
       const body = await response.json()
       if (!response.ok) setError(body.message || 'No se pudo enviar el consentimiento.')
-      else setSent(true)
+      else {
+        setMeetingLink(body.meetingLink || '')
+        setSent(true)
+      }
     }
     return (
       shell(
