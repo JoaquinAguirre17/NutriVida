@@ -749,6 +749,45 @@ button { cursor: pointer; }
   .online-submission-link { margin-left: 16px; }
   .online-submission-answers { grid-template-columns: 1fr; }
 }
+.print-report-header { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  body { min-width: 0; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .printable-report,
+  .printable-report * { visibility: visible !important; }
+  .printable-report {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+  .print-report-header { display: block; margin-bottom: 14px; }
+  .print-report-header h1 { margin: 0 0 3px; color: #26382d; font: 700 18pt 'Manrope', sans-serif; }
+  .print-report-header p { margin: 0; color: #69756c; font-size: 11pt; }
+  .printable-report .patient-section-actions,
+  .printable-report .button,
+  .printable-report .appointment-status {
+    display: none !important;
+  }
+  .anthropometry-report .panel-heading { display: none !important; }
+  .plans-report > .patient-section-actions { display: none !important; }
+  .plans-report .plan-print-card .panel-heading { display: flex; }
+  .plans-report .plan-print-card .panel-heading .patient-section-actions { display: none !important; }
+  .anthropometry-report .table-scroll { overflow: visible; }
+  .anthropometry-report .data-table { width: 100%; table-layout: fixed; font-size: 8pt; }
+  .anthropometry-report .data-table th,
+  .anthropometry-report .data-table td { overflow-wrap: anywhere; padding: 5px 3px; }
+  .plans-report { background: #fff; }
+  .plans-report .patient-plan-list { display: block; }
+  .plans-report .plan-print-card { break-inside: avoid; margin: 0 0 12px; border: 1px solid #dfe4df; box-shadow: none; }
+  .plans-report .patient-plan-card .panel-heading { display: block; }
+  .plans-report .plan-nutrition-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plans-report .plan-meal { break-inside: avoid; }
+  .printable-report .empty-state { display: block; }
+}
 :root[data-theme='dark'] .panel-heading p,
 :root[data-theme='dark'] .page-subtitle,
 :root[data-theme='dark'] .breadcrumb,

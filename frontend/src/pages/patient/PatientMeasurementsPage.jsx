@@ -31,7 +31,8 @@ function PatientMeasurementsPage() {
   }
 
   return (
-    <section className="panel patient-section-panel">
+    <section className="panel patient-section-panel printable-report anthropometry-report">
+      <div className="print-report-header"><h1>Antropometría</h1><p>{patient.firstName} {patient.lastName}</p></div>
       <div className="panel-heading"><div><h3>Antropometría</h3><p>Mediciones registradas para {patient.firstName}.</p></div><div className="patient-section-actions"><button className="button button-outline" type="button" onClick={exportExcel} disabled={!measurements.length}>Exportar Excel</button><button className="button button-outline" type="button" onClick={() => window.print()} disabled={!measurements.length}>Imprimir/PDF</button><button className="button button-outline" type="button" onClick={openEmailDraft} disabled={!patient.email || !measurements.length}>Abrir borrador de correo</button><button className="button button-primary" onClick={() => openModal('measurement', patient._id)}><Plus size={16} /> Nueva medición</button></div></div>
       {!measurements.length ? <EmptyModule text="Las mediciones que registres para este paciente aparecerán acá." /> : <>
       <div className="table-scroll"><table className="data-table">

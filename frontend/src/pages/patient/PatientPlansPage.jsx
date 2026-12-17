@@ -19,11 +19,12 @@ function PatientPlansPage() {
   }
 
   return (
-    <section className="patient-plan-section">
+    <section className="patient-plan-section printable-report plans-report">
+      <div className="print-report-header"><h1>Planes alimentarios</h1><p>{patient.firstName} {patient.lastName}</p></div>
       <div className="patient-section-actions"><button className="button button-outline" type="button" onClick={() => window.print()} disabled={!patientPlans.length}>Imprimir/PDF</button><button className="button button-primary" onClick={() => openModal('plan', patient._id)}><Plus size={16} /> Crear plan para este paciente</button></div>
       {patientPlans.length ? <div className="patient-plan-list">
         {patientPlans.map((plan) => (
-        <article className="panel patient-plan-card" key={plan._id}>
+        <article className="panel patient-plan-card plan-print-card" key={plan._id}>
           <div className="panel-heading">
             <div><h3>{plan.name}</h3><p>{plan.startDate ? `Desde ${formatDate(new Date(plan.startDate), true)}` : 'Fecha de inicio no indicada'}{plan.endDate ? ` · Hasta ${formatDate(new Date(plan.endDate), true)}` : ''}</p></div>
             <div className="patient-section-actions"><span className={`appointment-status ${plan.status}`}>{plan.status}</span><button className="button button-outline" type="button" onClick={() => openEmailDraft(plan)} disabled={!patient.email}>Abrir borrador de correo</button></div>
