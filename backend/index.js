@@ -174,6 +174,7 @@ const onlineSubmissionSchema = new mongoose.Schema({
   answers: { type: mongoose.Schema.Types.Mixed, default: {} },
   consentAccepted: { type: Boolean, default: false },
   consentTextVersion: { type: String, trim: true, maxlength: 100 },
+  meetingLink: { type: String, trim: true, maxlength: 2000 },
   expiresAt: { type: Date, required: true },
   submittedAt: Date,
 }, { timestamps: true })
@@ -573,6 +574,7 @@ app.get('/api/public/online/:token', async (request, response, next) => {
       patientName: submission.patient ? `${submission.patient.firstName} ${submission.patient.lastName}` : 'Paciente',
       nutritionistName: submission.nutritionist?.fullName || 'Nutricionista',
       consentTextVersion: submission.consentTextVersion,
+      meetingLink: submission.kind === 'consent' && submission.consentAccepted ? submission.meetingLink || '' : '',
     })
   } catch (error) {
     next(error)
@@ -595,7 +597,10 @@ app.post('/api/public/online/:token', async (request, response, next) => {
     submission.status = 'Completado'
     submission.submittedAt = new Date()
     await submission.save()
-    response.json({ message: 'Formulario enviado correctamente.' })
+    response.json({
+      message: 'Formulario enviado correctamente.',
+      meetingLink: submission.kind === 'consent' ? submission.meetingLink || '' : '',
+    })
   } catch (error) {
     next(error)
   }
@@ -657,6 +662,7 @@ app.get('/api/patients/:id/online-submissions', async (request, response, next) 
       consentTextVersion: submission.consentTextVersion,
       answers: submission.answers || {},
       consentAccepted: submission.consentAccepted === true,
+      meetingLink: submission.meetingLink || '',
     })))
   } catch (error) {
     next(error)
@@ -670,6 +676,19 @@ app.post('/api/patients/:id/online-submissions', async (request, response, next)
     if (!['intake', 'consent'].includes(request.body.kind)) {
       return response.status(400).json({ message: 'Indicá un tipo de formulario válido.' })
     }
+    const meetingLink = typeof request.body.meetingLink === 'string' ? request.body.meetingLink.trim() : ''
+    if (request.body.kind === 'consent') {
+      if (!meetingLink) return response.status(400).json({ message: 'Agregá el enlace de Zoom o Google Meet.' })
+      let meetingUrl
+      try {
+        meetingUrl = new URL(meetingLink)
+      } catch {
+        return response.status(400).json({ message: 'El enlace de la videollamada no es válido.' })
+      }
+      if (!['http:', 'https:'].includes(meetingUrl.protocol)) {
+        return response.status(400).json({ message: 'El enlace de la videollamada no es válido.' })
+      }
+    }
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + 7)
     const submission = await OnlineSubmission.create({
@@ -678,6 +697,7 @@ app.post('/api/patients/:id/online-submissions', async (request, response, next)
       token: crypto.randomBytes(24).toString('hex'),
       kind: request.body.kind,
       consentTextVersion: request.body.kind === 'consent' ? '2026-12-v1' : undefined,
+      meetingLink: request.body.kind === 'consent' ? meetingLink : undefined,
       expiresAt,
     })
     response.status(201).json({
