@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom'
 import EmptyModule from '../../components/common/EmptyModule.jsx'
 import { usePractice } from '../../context/usePractice.js'
 import { formatDate } from '../../utils/formatDate.js'
+import { apiFetch } from '../../utils/api.js'
 
 function PatientMeasurementsPage() {
   const { patient } = useOutletContext()
@@ -10,32 +11,28 @@ function PatientMeasurementsPage() {
   const measurements = [...(patient.measurements || [])]
     .sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt))
 
-  const exportCsv = () => {
-    const headers = ['Fecha', 'Peso (kg)', 'Altura (cm)', 'IMC', 'Cintura (cm)', 'Cadera (cm)', 'Grasa (%)', 'Grasa visceral', 'Músculo (kg)']
-    const rows = measurements.map((measurement) => [
-      measurement.recordedAt ? formatDate(new Date(measurement.recordedAt), true) : '',
-      measurement.weightKg ?? '', measurement.heightCm ?? '', measurement.bmi ?? '',
-      measurement.waistCm ?? '', measurement.hipCm ?? '', measurement.bodyFatPercent ?? '',
-      measurement.visceralFatLevel ?? '', measurement.muscleMassKg ?? '',
-    ])
-    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const exportExcel = async () => {
+    const response = await apiFetch(`/api/patients/${patient._id}/measurements/export.xlsx`)
+    if (!response.ok) throw new Error('No se pudo generar el archivo Excel.')
+    const buffer = await response.arrayBuffer()
+    const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
     const link = document.createElement('a')
+    const safeLastName = (patient.lastName || 'paciente').replace(/[^\w-]+/g, '-')
     link.href = url
-    link.download = `antropometria-${patient.lastName || 'paciente'}.csv`
+    link.download = `antropometria-${safeLastName}.xlsx`
     link.click()
     URL.revokeObjectURL(url)
   }
 
   const openEmailDraft = () => {
     const subject = encodeURIComponent(`Resultados antropométricos - ${patient.firstName} ${patient.lastName}`)
-    const body = encodeURIComponent(`Hola ${patient.firstName},\n\nAdjunto o comparto tus resultados antropométricos registrados. Podés exportar el CSV desde NutriVida y adjuntarlo a este correo.\n\nSaludos,\n`)
+    const body = encodeURIComponent(`Hola ${patient.firstName},\n\nAdjunto o comparto tus resultados antropométricos registrados. Podés exportar el Excel desde NutriVida y adjuntarlo a este correo.\n\nSaludos,\n`)
     window.location.href = `mailto:${encodeURIComponent(patient.email || '')}?subject=${subject}&body=${body}`
   }
 
   return (
     <section className="panel patient-section-panel">
-      <div className="panel-heading"><div><h3>Antropometría</h3><p>Mediciones registradas para {patient.firstName}.</p></div><div className="patient-section-actions"><button className="button button-outline" type="button" onClick={exportCsv} disabled={!measurements.length}>Exportar CSV</button><button className="button button-outline" type="button" onClick={() => window.print()} disabled={!measurements.length}>Imprimir/PDF</button><button className="button button-outline" type="button" onClick={openEmailDraft} disabled={!patient.email || !measurements.length}>Abrir borrador de correo</button><button className="button button-primary" onClick={() => openModal('measurement', patient._id)}><Plus size={16} /> Nueva medición</button></div></div>
+      <div className="panel-heading"><div><h3>Antropometría</h3><p>Mediciones registradas para {patient.firstName}.</p></div><div className="patient-section-actions"><button className="button button-outline" type="button" onClick={exportExcel} disabled={!measurements.length}>Exportar Excel</button><button className="button button-outline" type="button" onClick={() => window.print()} disabled={!measurements.length}>Imprimir/PDF</button><button className="button button-outline" type="button" onClick={openEmailDraft} disabled={!patient.email || !measurements.length}>Abrir borrador de correo</button><button className="button button-primary" onClick={() => openModal('measurement', patient._id)}><Plus size={16} /> Nueva medición</button></div></div>
       {!measurements.length ? <EmptyModule text="Las mediciones que registres para este paciente aparecerán acá." /> : <>
       <div className="table-scroll"><table className="data-table">
         <thead><tr><th>FECHA</th><th>PESO</th><th>ALTURA</th><th>IMC</th><th>CINTURA</th><th>CADERA</th><th>GRASA</th><th>GRASA VISCERAL</th><th>MÚSCULO</th></tr></thead>
