@@ -805,6 +805,26 @@ app.post('/api/consultations', async (request, response, next) => {
   }
 })
 
+app.patch('/api/consultations/:id', async (request, response, next) => {
+  try {
+    const details = selectFields(request.body, [
+      'patient', 'date', 'notes', 'challenges', 'planAdherencePercent', 'changes', 'nextGoals', 'nextAppointment',
+    ])
+    if (details.patient && !await Patient.exists({ _id: details.patient, nutritionist: request.user._id })) {
+      return response.status(400).json({ message: 'Seleccioná un paciente válido.' })
+    }
+    const consultation = await Consultation.findOneAndUpdate(
+      { _id: request.params.id, nutritionist: request.user._id },
+      { $set: details },
+      { new: true, runValidators: true },
+    )
+    if (!consultation) return response.status(404).json({ message: 'No se encontró la consulta.' })
+    response.json(consultation)
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.get('/api/plans', async (request, response, next) => {
   try {
     response.json(await MealPlan.find({ nutritionist: request.user._id }).populate('patient', 'firstName lastName').sort({ createdAt: -1 }).lean())
