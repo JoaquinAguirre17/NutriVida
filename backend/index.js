@@ -655,6 +655,8 @@ app.get('/api/patients/:id/online-submissions', async (request, response, next) 
       expiresAt: submission.expiresAt,
       submittedAt: submission.submittedAt,
       consentTextVersion: submission.consentTextVersion,
+      answers: submission.answers || {},
+      consentAccepted: submission.consentAccepted === true,
     })))
   } catch (error) {
     next(error)
