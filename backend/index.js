@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import bcrypt from 'bcryptjs'
 import cookieParser from 'cookie-parser'
+import crypto from 'crypto'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import jwt from 'jsonwebtoken'
@@ -9,6 +10,7 @@ import mongoose from 'mongoose'
 const app = express()
 const port = Number(process.env.PORT) || 5000
 const host = '0.0.0.0'
+const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true'
 
 const allowedOrigins = (
   `${process.env.FRONTEND_URL || ''},https://nutrivida-c5q7.onrender.com`
@@ -19,6 +21,7 @@ const allowedOrigins = (
 
 app.use((request, response, next) => {
   const origin = request.headers.origin
+  if (origin) response.header('Vary', 'Origin')
   if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
     if (origin) response.header('Access-Control-Allow-Origin', origin)
   }
@@ -45,6 +48,7 @@ const measurementSchema = new mongoose.Schema({
   thighCm: { type: Number, min: 0 },
   calfCm: { type: Number, min: 0 },
   bodyFatPercent: { type: Number, min: 0, max: 100 },
+  visceralFatLevel: { type: Number, min: 0 },
   muscleMassKg: { type: Number, min: 0 },
   boneMassKg: { type: Number, min: 0 },
   bodyWaterPercent: { type: Number, min: 0, max: 100 },
@@ -161,10 +165,24 @@ const planSchema = new mongoose.Schema({
   status: { type: String, enum: ['Activo', 'Borrador', 'Finalizado'], default: 'Borrador' },
 }, { timestamps: true })
 
+const onlineSubmissionSchema = new mongoose.Schema({
+  nutritionist: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  patient: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', required: true },
+  token: { type: String, required: true, unique: true },
+  kind: { type: String, enum: ['intake', 'consent'], required: true },
+  status: { type: String, enum: ['Pendiente', 'Completado'], default: 'Pendiente' },
+  answers: { type: mongoose.Schema.Types.Mixed, default: {} },
+  consentAccepted: { type: Boolean, default: false },
+  consentTextVersion: { type: String, trim: true, maxlength: 100 },
+  expiresAt: { type: Date, required: true },
+  submittedAt: Date,
+}, { timestamps: true })
+
 const Patient = mongoose.model('Patient', patientSchema)
 const Appointment = mongoose.model('Appointment', appointmentSchema)
 const Consultation = mongoose.model('Consultation', consultationSchema)
 const MealPlan = mongoose.model('MealPlan', planSchema)
+const OnlineSubmission = mongoose.model('OnlineSubmission', onlineSubmissionSchema)
 const paymentSchema = new mongoose.Schema({
   nutritionist: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   period: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
@@ -194,8 +212,8 @@ const authCookieName = 'nutrivida_session'
 const sessionDurationMs = 8 * 60 * 60 * 1000
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'strict',
   path: '/api',
   maxAge: sessionDurationMs,
 }
@@ -542,6 +560,47 @@ app.get('/api/admin/nutritionists/:id/payments', requireAuth, requireAdmin, asyn
   }
 })
 
+app.get('/api/public/online/:token', async (request, response, next) => {
+  try {
+    const submission = await OnlineSubmission.findOne({
+      token: request.params.token,
+      expiresAt: { $gt: new Date() },
+    }).populate('patient', 'firstName lastName').populate('nutritionist', 'fullName')
+    if (!submission) return response.status(404).json({ message: 'El enlace no existe o venció.' })
+    response.json({
+      kind: submission.kind,
+      status: submission.status,
+      patientName: submission.patient ? `${submission.patient.firstName} ${submission.patient.lastName}` : 'Paciente',
+      nutritionistName: submission.nutritionist?.fullName || 'Nutricionista',
+      consentTextVersion: submission.consentTextVersion,
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/public/online/:token', async (request, response, next) => {
+  try {
+    const submission = await OnlineSubmission.findOne({
+      token: request.params.token,
+      expiresAt: { $gt: new Date() },
+    })
+    if (!submission) return response.status(404).json({ message: 'El enlace no existe o venció.' })
+    if (submission.status === 'Completado') return response.status(409).json({ message: 'Este formulario ya fue completado.' })
+    if (submission.kind === 'consent' && request.body.accepted !== true) {
+      return response.status(400).json({ message: 'Debés aceptar el consentimiento para continuar.' })
+    }
+    submission.answers = submission.kind === 'consent' ? { accepted: true } : request.body.answers || {}
+    submission.consentAccepted = submission.kind === 'consent'
+    submission.status = 'Completado'
+    submission.submittedAt = new Date()
+    await submission.save()
+    response.json({ message: 'Formulario enviado correctamente.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.use('/api', requireAuth)
 
 // Pacientes y mediciones: las mediciones forman parte de la ficha del paciente.
@@ -575,6 +634,57 @@ app.get('/api/patients/:id', async (request, response, next) => {
     const patient = await Patient.findOne({ _id: request.params.id, nutritionist: request.user._id }).lean()
     if (!patient) return response.status(404).json({ message: 'No se encontró el paciente.' })
     response.json(patient)
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/patients/:id/online-submissions', async (request, response, next) => {
+  try {
+    const patient = await Patient.exists({ _id: request.params.id, nutritionist: request.user._id })
+    if (!patient) return response.status(404).json({ message: 'No se encontró el paciente.' })
+    const submissions = await OnlineSubmission.find({
+      patient: request.params.id,
+      nutritionist: request.user._id,
+    }).sort({ createdAt: -1 }).lean()
+    response.json(submissions.map((submission) => ({
+      _id: submission._id,
+      kind: submission.kind,
+      status: submission.status,
+      token: submission.token,
+      expiresAt: submission.expiresAt,
+      submittedAt: submission.submittedAt,
+      consentTextVersion: submission.consentTextVersion,
+    })))
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/patients/:id/online-submissions', async (request, response, next) => {
+  try {
+    const patient = await Patient.findOne({ _id: request.params.id, nutritionist: request.user._id })
+    if (!patient) return response.status(404).json({ message: 'No se encontró el paciente.' })
+    if (!['intake', 'consent'].includes(request.body.kind)) {
+      return response.status(400).json({ message: 'Indicá un tipo de formulario válido.' })
+    }
+    const expiresAt = new Date()
+    expiresAt.setDate(expiresAt.getDate() + 7)
+    const submission = await OnlineSubmission.create({
+      nutritionist: request.user._id,
+      patient: patient._id,
+      token: crypto.randomBytes(24).toString('hex'),
+      kind: request.body.kind,
+      consentTextVersion: request.body.kind === 'consent' ? '2026-12-v1' : undefined,
+      expiresAt,
+    })
+    response.status(201).json({
+      _id: submission._id,
+      kind: submission.kind,
+      status: submission.status,
+      expiresAt: submission.expiresAt,
+      token: submission.token,
+    })
   } catch (error) {
     next(error)
   }
@@ -741,7 +851,7 @@ try {
     throw new Error('JWT_SECRET debe configurarse con al menos 32 bytes.')
   }
   await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/nutrivida', { autoIndex: false })
-  await Promise.all([Patient.createCollection(), User.createCollection(), Payment.createCollection()])
+  await Promise.all([Patient.createCollection(), User.createCollection(), Payment.createCollection(), OnlineSubmission.createCollection()])
   const patientIndexes = await Patient.collection.indexes()
   if (patientIndexes.some((index) => index.name === 'dni_1')) await Patient.collection.dropIndex('dni_1')
   await Promise.all([
