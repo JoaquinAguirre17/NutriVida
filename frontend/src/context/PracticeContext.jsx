@@ -59,8 +59,8 @@ export function PracticeProvider({ children }) {
           setData(nextData)
           setApiError('')
         }
-      } catch {
-        if (active) setApiError('No se pudo conectar con la API. Comprueba que el servidor y MongoDB estén activos.')
+      } catch (error) {
+        if (active) setApiError(error.message || 'No se pudo conectar con la API. Comprueba que el servidor y MongoDB estén activos.')
       } finally {
         if (active) setLoading(false)
       }

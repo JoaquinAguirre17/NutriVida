@@ -15,6 +15,7 @@ function MeasurementForm({ patients, patientId }) {
       <label>Muslo (cm)<input name="thighCm" type="number" min="0" step="0.1" /></label>
       <label>Pantorrilla (cm)<input name="calfCm" type="number" min="0" step="0.1" /></label>
       <label>Grasa corporal (%)<input name="bodyFatPercent" type="number" min="0" max="100" step="0.1" /></label>
+      <label>Grasa visceral (nivel)<input name="visceralFatLevel" type="number" min="0" step="0.1" /></label>
       <label>Masa muscular (kg)<input name="muscleMassKg" type="number" min="0" step="0.1" /></label>
     </>
   )

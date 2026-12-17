@@ -21,6 +21,8 @@ export function AuthProvider({ children }) {
           }
           if (!response.ok) throw new Error(result.message || 'No se pudo validar la sesión.')
           if (active) setUser(result.user)
+        } else if (active) {
+          localStorage.removeItem('nutrivida_token')
         }
       } catch (error) {
         if (active) setAuthError(error.message || 'No se pudo conectar con el servidor.')

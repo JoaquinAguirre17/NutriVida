@@ -1,9 +1,11 @@
-import { Activity, Apple, ArrowLeft, FileHeart, LineChart, Pencil } from 'lucide-react'
+import { Activity, Apple, ArrowLeft, ClipboardCheck, ClipboardList, FileHeart, LineChart, Pencil } from 'lucide-react'
 import { NavLink, Outlet, Link, useParams } from 'react-router-dom'
 import { usePractice } from '../../context/usePractice.js'
 
 const sections = [
   { path: 'history', label: 'Historia clínica', icon: FileHeart },
+  { path: 'consultations', label: 'Consultas', icon: ClipboardList },
+  { path: 'online', label: 'Formularios online', icon: ClipboardCheck },
   { path: 'plans', label: 'Planes alimentarios', icon: Apple },
   { path: 'anthropometry', label: 'Antropometría', icon: Activity },
   { path: 'progress', label: 'Gráficos de evolución', icon: LineChart },

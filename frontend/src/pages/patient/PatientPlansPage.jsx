@@ -12,15 +12,21 @@ function PatientPlansPage() {
     String(plan.patient?._id || plan.patient) === patient._id
   )).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [plans, patient._id])
 
+  const openEmailDraft = (plan) => {
+    const subject = encodeURIComponent(`Plan alimentario - ${plan.name}`)
+    const body = encodeURIComponent(`Hola ${patient.firstName},\n\nTe comparto el plan «${plan.name}». Podés descargar/imprimir la ficha desde NutriVida.\n\nSaludos,\n`)
+    window.location.href = `mailto:${encodeURIComponent(patient.email || '')}?subject=${subject}&body=${body}`
+  }
+
   return (
     <section className="patient-plan-section">
-      <div className="patient-section-actions"><button className="button button-primary" onClick={() => openModal('plan', patient._id)}><Plus size={16} /> Crear plan para este paciente</button></div>
+      <div className="patient-section-actions"><button className="button button-outline" type="button" onClick={() => window.print()} disabled={!patientPlans.length}>Imprimir/PDF</button><button className="button button-primary" onClick={() => openModal('plan', patient._id)}><Plus size={16} /> Crear plan para este paciente</button></div>
       {patientPlans.length ? <div className="patient-plan-list">
         {patientPlans.map((plan) => (
         <article className="panel patient-plan-card" key={plan._id}>
           <div className="panel-heading">
             <div><h3>{plan.name}</h3><p>{plan.startDate ? `Desde ${formatDate(new Date(plan.startDate), true)}` : 'Fecha de inicio no indicada'}{plan.endDate ? ` · Hasta ${formatDate(new Date(plan.endDate), true)}` : ''}</p></div>
-            <span className={`appointment-status ${plan.status}`}>{plan.status}</span>
+            <div className="patient-section-actions"><span className={`appointment-status ${plan.status}`}>{plan.status}</span><button className="button button-outline" type="button" onClick={() => openEmailDraft(plan)} disabled={!patient.email}>Abrir borrador de correo</button></div>
           </div>
           <div className="plan-nutrition-grid">
             <PlanValue label="Energía" value={plan.dailyCalories} unit="kcal" />
