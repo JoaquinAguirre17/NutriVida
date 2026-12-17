@@ -2,6 +2,7 @@ import 'dotenv/config'
 import bcrypt from 'bcryptjs'
 import cookieParser from 'cookie-parser'
 import crypto from 'crypto'
+import ExcelJS from 'exceljs'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import jwt from 'jsonwebtoken'
@@ -609,6 +610,79 @@ app.post('/api/public/online/:token', async (request, response, next) => {
 app.use('/api', requireAuth)
 
 // Pacientes y mediciones: las mediciones forman parte de la ficha del paciente.
+app.get('/api/patients/:id/measurements/export.xlsx', async (request, response, next) => {
+  try {
+    const patient = await Patient.findOne({ _id: request.params.id, nutritionist: request.user._id }).lean()
+    if (!patient) return response.status(404).json({ message: 'No se encontró el paciente.' })
+
+    const workbook = new ExcelJS.Workbook()
+    workbook.creator = 'NutriVida'
+    workbook.created = new Date()
+    const sheet = workbook.addWorksheet('Antropometría', {
+      views: [{ state: 'frozen', ySplit: 4 }],
+    })
+
+    sheet.mergeCells('A1:I1')
+    sheet.getCell('A1').value = 'Reporte antropométrico'
+    sheet.getCell('A1').font = { size: 18, bold: true, color: { argb: 'FFFFFFFF' } }
+    sheet.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF367153' } }
+    sheet.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' }
+    sheet.getRow(1).height = 32
+
+    sheet.mergeCells('A2:I2')
+    sheet.getCell('A2').value = `Paciente: ${patient.firstName || ''} ${patient.lastName || ''}`.trim()
+    sheet.getCell('A2').font = { size: 12, bold: true, color: { argb: 'FF46594C' } }
+    sheet.mergeCells('A3:I3')
+    sheet.getCell('A3').value = `Exportado el ${new Date().toLocaleDateString('es-AR')} · Valores registrados`
+    sheet.getCell('A3').font = { italic: true, color: { argb: 'FF7A857D' }, size: 10 }
+
+    const headers = ['Fecha', 'Peso (kg)', 'Altura (cm)', 'IMC', 'Cintura (cm)', 'Cadera (cm)', 'Grasa (%)', 'Grasa visceral', 'Músculo (kg)']
+    sheet.getRow(5).values = headers
+    sheet.getRow(5).font = { bold: true, color: { argb: 'FFFFFFFF' } }
+    sheet.getRow(5).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+    sheet.getRow(5).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF527C65' } }
+    sheet.getRow(5).height = 28
+
+    ;[...(patient.measurements || [])].sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt)).forEach((measurement) => {
+      sheet.addRow([
+        measurement.recordedAt ? new Date(measurement.recordedAt) : null,
+        measurement.weightKg ?? null,
+        measurement.heightCm ?? null,
+        measurement.bmi ?? null,
+        measurement.waistCm ?? null,
+        measurement.hipCm ?? null,
+        measurement.bodyFatPercent ?? null,
+        measurement.visceralFatLevel ?? null,
+        measurement.muscleMassKg ?? null,
+      ])
+    })
+
+    sheet.getColumn(1).numFmt = 'dd/mm/yyyy'
+    sheet.columns.forEach((column, index) => {
+      const headerLength = headers[index]?.length || 10
+      column.width = Math.max(headerLength + 4, index === 0 ? 14 : 13)
+    })
+    sheet.autoFilter = 'A5:I5'
+    for (let rowNumber = 6; rowNumber <= sheet.rowCount; rowNumber += 1) {
+      sheet.getRow(rowNumber).height = 22
+      sheet.getRow(rowNumber).alignment = { vertical: 'middle' }
+      if (rowNumber % 2 === 0) {
+        for (let columnNumber = 1; columnNumber <= headers.length; columnNumber += 1) {
+          sheet.getCell(rowNumber, columnNumber).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F8F5' } }
+        }
+      }
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    const safeLastName = (patient.lastName || 'paciente').replace(/[^\w-]+/g, '-')
+    response.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response.setHeader('Content-Disposition', `attachment; filename="antropometria-${safeLastName}.xlsx"`)
+    response.send(Buffer.from(buffer))
+  } catch (error) {
+    next(error)
+  }
+})
+
 app.get('/api/patients', async (request, response, next) => {
   try {
     response.json(await Patient.find({ nutritionist: request.user._id }).sort({ createdAt: -1 }).lean())
